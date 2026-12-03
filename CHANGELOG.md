@@ -2,6 +2,18 @@
 
 每个版本一节，标题为 `pubspec.yaml` 中的完整版本号。发布工作流会把对应一节写入 GitHub Release 说明。
 
+## 0.3.4+93
+
+本版修复“红果列表正常、点播取流失败”，并加入 App 内红果取流自检/修复页。
+
+- 新增红果公开网页取流兜底（`provider_hongguo_web_play.go`）：App 链路失败后，用站点自己的 `/api/video/protected/play-info` 与 `/api/video/protected/fallback-play-info` 取普通 MP4；`item_id` 来自详情页 `vid_list`，仅使用网页明确开放的分集，不用试看集冒充目标集。2026-12-03 实测两个剧集的媒体 `Range` 请求均返回 `206 video/mp4`，完整 `resolveHongguoMedia` 冒烟通过。
+- App 链路：线上探测显示，当前匿名注册/六签名/旧签名/单集/预加载/目录身份，以及 7.1.3.32、7.3.5.32、7.3.9.32 三套版本组合，均得到 `HTTP 200` 空正文；判断为服务端新增风控/令牌校验，未盲目修改签名算法或版本常量，避免破坏仍可用的目录/详情。新增 `hongguo.playback.response` 诊断（status/bytes/code，不含响应内容），并新增 `web_locked` 分类。
+- 新增原生 `hongguoRepair` action：`status`、`check`、`reset`、`deepReset`。安全重置清理匿名播放设备、注册冷却、host 退避、CDN 边缘偏好、站源 RetryAt 与空闲连接；深度重置额外更换目录设备身份（管理员二次确认，保留剧库/游标）。
+- 新增 Flutter“红果取流修复”页：五步健康检测、安全重置后复测、Android 换物理网络重试、深度重置、复制/导出脱敏诊断报告；入口在设置、站源管理和播放器错误面板。健康步骤新增 `class`/`errorCode`，播放日记过滤加入 `hongguo.repair.*`。
+- 已知限制：网页对匿名用户只开放部分分集；中后段集数若 App 接口仍被风控，页面会显示 `web_locked` 或 App 失败 class，报告可用于后续定位。本版不声称所有分集均已恢复。
+- 测试：新增网页取流单元/真实网络测试（`CHECK_LIVE_HONGGUO=1`，含完整 resolve 与 1KB Range）、`hongguoRepair` 清理测试、修复页 widget 测试与报告脱敏测试。
+- 版本 `0.3.4+93`；Android arm64 全源 APK 构建后由真机验证。
+
 ## 0.3.3+92
 
 本版继续加固红果取流，重点解决「匿名设备注册失败后必须重启」「空响应只重试一次」「TLS 协商失败不恢复」「播放中单条 CDN 边缘失败」等断连场景。

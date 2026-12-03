@@ -20,7 +20,7 @@ const (
 	hongguoSignedMediaUA  = "com.phoenix.read/71332 (Linux; U; Android 16; zh_CN; 25053RT47C; Build/BP2A.250605.031.A3; Cronet/TTNetVersion:04657795 2026-01-23 QuicVersion:c67e9834 2025-09-08)"
 )
 
-func (downloader *Downloader) resolveHongguoRegisteredMedia(ctx context.Context, videoID string) (providerMedia, error) {
+func (downloader *Downloader) resolveHongguoRegisteredMedia(ctx context.Context, videoID string, webFallback func() (providerMedia, error)) (providerMedia, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	identity, err := downloader.hongguoPlaybackDevice(ctx)
@@ -45,6 +45,14 @@ func (downloader *Downloader) resolveHongguoRegisteredMedia(ctx context.Context,
 	}
 	if ctx.Err() != nil {
 		return providerMedia{}, ctx.Err()
+	}
+	// 未签名与六签名都失败后，先试站点自己的公开网页播放接口；它不依赖
+	// 匿名设备注册，能更快恢复网页可访问的分集。网页只开放试看集时返回
+	// web_locked，继续走换设备/旧接口。
+	if webFallback != nil {
+		if media, webErr := webFallback(); webErr == nil {
+			return media, nil
+		}
 	}
 	if !hongguoPlaybackAuthRetryable(err) {
 		return providerMedia{}, err
@@ -260,6 +268,23 @@ func (downloader *Downloader) hongguoPlaybackJSON(request *http.Request, prepare
 	if err != nil {
 		return nil, err
 	}
+	responseCode := ""
+	if len(content) > 0 && len(content) <= providerMaxBodyBytes {
+		var probe map[string]any
+		decoder := json.NewDecoder(bytes.NewReader(content))
+		decoder.UseNumber()
+		if decoder.Decode(&probe) == nil {
+			responseCode = mapString(probe, "code", "Code", "status_code")
+			if responseCode == "" {
+				responseCode = mapString(nestedMap(probe, "BaseResp"), "StatusCode")
+			}
+		}
+	}
+	downloader.recordDiagnostic(diagnosticEvent{
+		Event: "hongguo.playback.response", Level: "info", Source: sourceHongguo,
+		HTTPStatus: response.StatusCode, Host: request.URL.Hostname(),
+		Message: fmt.Sprintf("bytes=%d code=%s", len(content), truncate(responseCode, 20)),
+	})
 	if response.StatusCode != http.StatusOK {
 		if response.StatusCode == http.StatusUnauthorized {
 			return nil, hongguoPlaybackClassify(errHongguoPlaybackAuth, fmt.Sprintf("%s HTTP %d", request.URL.Hostname(), response.StatusCode))

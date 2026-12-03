@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core_bridge.dart';
+import 'hongguo_repair_screen.dart';
 import 'app_theme.dart';
 import 'background_downloads.dart';
 import 'local_store.dart';
@@ -193,6 +194,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: const Text('查看并复制应用运行与播放器的详细事件日志'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => DiaryService.showDiaryDialog(context),
+              ),
+              ListTile(
+                key: const ValueKey('hongguo-repair-setting'),
+                leading: const Icon(Icons.build_circle_outlined),
+                title: const Text('红果取流修复'),
+                subtitle: const Text('自检、重置匿名设备与退避，导出诊断报告'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => HongguoRepairScreen(
+                      repository: widget.repository,
+                      store: widget.store,
+                    ),
+                  ),
+                ),
               ),
               if (widget.store.canDownload)
                 ListTile(

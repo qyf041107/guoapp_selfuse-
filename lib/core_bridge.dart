@@ -20,6 +20,7 @@ import 'catalog_updates.dart';
 import 'download_collections.dart';
 import 'resource_settings.dart';
 import 'diary_service.dart';
+import 'hongguo_repair.dart';
 
 typedef _NativeRequest = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef _DartRequest = Pointer<Utf8> Function(Pointer<Utf8>);
@@ -220,6 +221,7 @@ abstract class AppRepository {
     bool force = false,
   });
   Future<CatalogPage> cached(String source, {String category = ''});
+
   /// 跨源聚合搜索：并发搜索 [sources] 并归一去重。无跨源能力的仓库默认不可用。
   Future<CatalogPage> searchAcross(List<String> sources, String query) =>
       throw AppFailure('当前环境不支持全部源搜索');
@@ -237,6 +239,14 @@ abstract class AppRepository {
       throw AppFailure('当前环境不支持切换播放线路');
   Future<void> cancelPlayback();
   Future<void> resetNetwork() async {}
+
+  /// 红果取流自检/修复：status、check、reset、deepReset。
+  /// deepReset 必须由界面二次确认后传 confirm=true。
+  Future<HongguoRepairReport> hongguoRepair(
+    String command, {
+    Drama? drama,
+    bool confirm = false,
+  }) async => throw AppFailure('当前环境不支持红果取流修复');
   Future<void> release(String session);
   Future<List<CustomSourceSite>> customSources() async => const [];
   Future<CustomSourceSite> addCustomSource({
@@ -256,16 +266,14 @@ abstract class AppRepository {
       throw AppFailure('当前环境不支持自定义源');
 
   /// 导出全部自定义源为 JSON 文本（含 XBPQ 规则原文）。
-  Future<String> exportCustomSources() async =>
-      throw AppFailure('当前环境不支持自定义源');
+  Future<String> exportCustomSources() async => throw AppFailure('当前环境不支持自定义源');
 
   /// 导入自定义源文本，返回 {added, updated, skipped, failed} 计数与原因。
   Future<Map<String, dynamic>> importCustomSources(String content) async =>
       throw AppFailure('当前环境不支持自定义源');
 
   /// 恢复默认：删除全部自定义源，仅保留内置源。返回删除数量。
-  Future<int> resetCustomSources() async =>
-      throw AppFailure('当前环境不支持自定义源');
+  Future<int> resetCustomSources() async => throw AppFailure('当前环境不支持自定义源');
 }
 
 class NativeRepository extends AppRepository {
@@ -528,6 +536,29 @@ class NativeRepository extends AppRepository {
         await _call({'action': 'cancelSourceJob', 'source': source}),
       );
 
+  @override
+  Future<HongguoRepairReport> hongguoRepair(
+    String command, {
+    Drama? drama,
+    bool confirm = false,
+  }) async {
+    if (command == 'deepReset' && !confirm) {
+      throw AppFailure('深度重置需要二次确认');
+    }
+    if (drama != null && drama.source != 'hongguo') {
+      throw AppFailure('该修复只适用于红果剧集');
+    }
+    return HongguoRepairReport.fromJson(
+      await _call({
+        'action': 'hongguoRepair',
+        'source': 'hongguo',
+        'command': command,
+        if (drama != null) 'drama': drama.toJson(),
+        if (confirm) 'force': true,
+      }),
+    );
+  }
+
   void _authorize(String source, {bool download = false}) {
     if (!SourceSite.isAvailable(source)) {
       throw AppFailure('当前版本不包含此站源');
@@ -622,7 +653,8 @@ class NativeRepository extends AppRepository {
       if (action == 'recommendations' ||
           action == 'cachedRecommendations' ||
           action == 'suggestions' ||
-          action == 'danmaku') {
+          action == 'danmaku' ||
+          action == 'hongguoRepair') {
         _authorize('hongguo');
       }
       if ({

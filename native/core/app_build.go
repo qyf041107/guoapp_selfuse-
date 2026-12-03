@@ -67,6 +67,16 @@ func nativeAuthorizeInput(input nativeInput) error {
 		if (input.Action == "resolve" || input.Action == "preload" || input.Action == "prepareHandoff") && !nativeChapterAvailable(input.Drama, input.Chapter) {
 			return errNativeBuildSource
 		}
+	case "hongguoRepair":
+		if !nativeSourceAvailable(sourceHongguo) {
+			return errNativeBuildSource
+		}
+		if input.Command == "deepReset" && !input.Force {
+			return errors.New("深度重置需要二次确认")
+		}
+		if input.Drama.ID != "" && !nativeDramaAvailable(input.Drama) {
+			return errNativeBuildSource
+		}
 	}
 	return nil
 }

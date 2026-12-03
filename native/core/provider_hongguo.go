@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -156,24 +157,12 @@ func (d *Downloader) fetchHongguoChapters(ctx context.Context, sourceID string) 
 }
 
 func (d *Downloader) fetchHongguoWebChapters(ctx context.Context, sourceID string) (string, []Chapter, error) {
-	body, err := d.fetchProviderText(ctx, hongguoBaseURL+"/detail?series_id="+url.QueryEscape(sourceID), hongguoBaseURL+"/")
+	title, vids, _, err := d.fetchHongguoWebVideos(ctx, sourceID)
 	if err != nil {
 		return "", nil, err
 	}
-	data := parseRouterData(body)
-	page := routerLoaderMap(data, "detail_page", "detail_")
-	detail, _ := page["seriesDetail"].(map[string]any)
-	if len(detail) == 0 {
-		return "", nil, fmt.Errorf("hongguo detail is empty")
-	}
-	title := firstNonEmpty(mapString(detail, "series_name", "series_title", "name"), sourceID)
-	vids := anyList(detail["vid_list"])
 	chapters := make([]Chapter, 0, len(vids))
-	for i, v := range vids {
-		vid := strings.TrimSpace(fmt.Sprint(v))
-		if vid == "" || vid == "<nil>" {
-			continue
-		}
+	for i, vid := range vids {
 		idx := i + 1
 		chapters = append(chapters, Chapter{ID: providerChapterID(sourceHongguo, sourceID, vid), Source: sourceHongguo, Title: fmt.Sprintf("第%d集", idx), VideoURL: "hongguo-cenc://" + vid, CurrentEpisode: rawEpisode(idx)})
 	}
@@ -203,24 +192,43 @@ func (d *Downloader) resolveHongguoMedia(ctx context.Context, task Task) (provid
 		return providerMedia{}, fmt.Errorf("红果章节缺少剧 ID，请刷新剧库后重新加入队列")
 	}
 	videoID := strings.TrimPrefix(task.Chapter.VideoURL, "hongguo-cenc://")
-	if !hongguoNumericID.MatchString(videoID) || !hongguoNumericID.MatchString(seriesID) {
+	if !hongguoPlaybackVideoID.MatchString(videoID) || !hongguoNumericID.MatchString(seriesID) {
 		return providerMedia{}, fmt.Errorf("红果章节 ID 无效，请重新获取章节")
 	}
-	media, nativeErr := d.resolveHongguoAppMedia(ctx, videoID)
+	episode, err := strconv.Atoi(task.Chapter.EpisodeString(task.Index))
+	if err != nil || episode < 1 {
+		episode = task.Index
+	}
+	// 网页详情直接给出的 v1_ 章节没有 App numeric vid，跳过 App 链路。
+	if strings.HasPrefix(videoID, "v1_") {
+		media, webErr := d.resolveHongguoWebPlayInfo(ctx, seriesID, episode, videoID)
+		if webErr == nil {
+			return media, nil
+		}
+		return providerMedia{}, fmt.Errorf("红果网页取流失败：%w", webErr)
+	}
+	// 同一个公开网页结果在 App 链路两次失败之间和最终错误里复用，避免
+	// 对站点重复请求；网页只开放部分集时返回 web_locked，App 仍继续换设备。
+	var webOnce sync.Once
+	var webMedia providerMedia
+	var webErr error
+	webFallback := func() (providerMedia, error) {
+		webOnce.Do(func() {
+			webMedia, webErr = d.resolveHongguoWebPlayInfo(ctx, seriesID, episode, "")
+		})
+		return webMedia, webErr
+	}
+	media, nativeErr := d.resolveHongguoAppMedia(ctx, videoID, webFallback)
 	if nativeErr == nil {
 		return media, nil
 	}
 	if err := ctx.Err(); err != nil {
 		return providerMedia{}, err
 	}
-	media, pageErr := d.resolveHongguoWebMedia(ctx, seriesID, videoID)
-	if pageErr == nil {
+	if media, err := webFallback(); err == nil {
 		return media, nil
 	}
-	// 原有的第三方备用取流接口（djapi.999888456.xyz）已长期返回 HTTP 525，
-	// 服务端 TLS 握手失败且无恢复迹象，已在本分支移除，避免每次播放失败都要
-	// 白等一轮超时、并把无关的 525 混进用户可见的错误文案里。
-	return providerMedia{}, fmt.Errorf("红果 App 取流失败：%v；网页取流失败：%w", hongguoPlaybackUserMessage(nativeErr), pageErr)
+	return providerMedia{}, fmt.Errorf("红果 App 取流失败：%v；网页公开接口失败：%w", hongguoPlaybackUserMessage(nativeErr), webErr)
 }
 
 func (d *Downloader) resolveHongguoWebMedia(ctx context.Context, seriesID, videoID string) (providerMedia, error) {

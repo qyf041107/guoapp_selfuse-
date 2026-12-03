@@ -12,10 +12,12 @@ class SourceHealthStep {
       message = json['message'] as String? ?? '',
       host = json['host'] as String? ?? '',
       httpStatus = intValue(json['httpStatus']),
+      errorClass = json['class'] as String? ?? '',
+      errorCode = json['errorCode'] as String? ?? '',
       elapsedMs = intValue(json['elapsedMs']),
       cfRay = json['cfRay'] as String? ?? '';
 
-  final String name, state, message, host, cfRay;
+  final String name, state, message, host, cfRay, errorClass, errorCode;
   final int httpStatus, elapsedMs;
 }
 

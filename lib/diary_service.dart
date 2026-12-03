@@ -63,6 +63,7 @@ class DiaryService {
             final name = event['event'] as String? ?? '';
             if (name.startsWith('stream.') ||
                 name.startsWith('hongguo.playback.') ||
+                name.startsWith('hongguo.repair.') ||
                 name == 'network.alpn_retry') {
               lines.add(line);
             }

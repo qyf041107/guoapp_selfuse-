@@ -97,7 +97,7 @@ type nativeDrama struct {
 	Tags           []string `json:"tags,omitempty"`
 	ReleaseStatus  string   `json:"releaseStatus,omitempty"`
 	// Peers 在跨源聚合搜索里带上其它站源的同一部剧，供界面一键切换播放源。
-	Peers          []nativeDrama `json:"peers,omitempty"`
+	Peers []nativeDrama `json:"peers,omitempty"`
 }
 
 type nativeInput struct {
@@ -193,6 +193,8 @@ type nativeEngine struct {
 	sourceCatalogMu  sync.Mutex
 	sourceCatalogs   map[string]chan struct{}
 	customRegistry   *customMaccmsRegistry
+	hongguoRepairMu  sync.Mutex
+	hongguoRepairAt  time.Time
 }
 
 var nativeState struct {
@@ -429,6 +431,8 @@ func nativeDispatch(input nativeInput) (any, error) {
 			engine.downloader.limiter.clearHongguoBackoffs()
 		}
 		return true, nil
+	case "hongguoRepair":
+		return engine.nativeHongguoRepair(ctx, input)
 	case "resourceSettings":
 		return engine.resourceSettings(), nil
 	case "saveResourceSettings":

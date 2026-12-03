@@ -12,11 +12,11 @@ import (
 	"time"
 )
 
-func (downloader *Downloader) resolveHongguoAppMedia(ctx context.Context, videoID string) (providerMedia, error) {
+func (downloader *Downloader) resolveHongguoAppMedia(ctx context.Context, videoID string, webFallback func() (providerMedia, error)) (providerMedia, error) {
 	if !hongguoNumericID.MatchString(videoID) {
 		return providerMedia{}, errors.New("红果视频 ID 无效")
 	}
-	media, signedErr := downloader.resolveHongguoRegisteredMedia(ctx, videoID)
+	media, signedErr := downloader.resolveHongguoRegisteredMedia(ctx, videoID, webFallback)
 	if signedErr == nil {
 		downloader.recordDiagnostic(diagnosticEvent{Event: "hongguo.playback.registered_resolved", Level: "info", Source: sourceHongguo, RequestedQuality: media.Quality})
 		return media, nil

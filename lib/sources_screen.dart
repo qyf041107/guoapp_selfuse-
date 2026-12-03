@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 
 import 'core_bridge.dart';
 import 'custom_sources_screen.dart';
+import 'hongguo_repair_screen.dart';
 import 'local_store.dart';
 import 'models.dart';
+import 'source_health_view.dart';
 import 'source_status.dart';
 
 String sourceTimestamp(DateTime? value) {
@@ -354,6 +356,26 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   icon: const Icon(Icons.network_check),
                   label: const Text('检测连接与播放'),
                 ),
+                if (source.id == 'hongguo')
+                  OutlinedButton.icon(
+                    key: ValueKey('repair-${source.id}'),
+                    onPressed: enabled
+                        ? () => Navigator.push<void>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => HongguoRepairScreen(
+                                repository: widget.repository,
+                                store: widget.store,
+                                drama: widget.drama?.source == 'hongguo'
+                                    ? widget.drama
+                                    : null,
+                              ),
+                            ),
+                          )
+                        : null,
+                    icon: const Icon(Icons.build_outlined),
+                    label: const Text('取流修复'),
+                  ),
                 if (status?.running == true)
                   TextButton(
                     onPressed: pending ? null : () => _run(source, 'cancel'),
@@ -499,41 +521,7 @@ class _SourcesScreenState extends State<SourcesScreen> {
                   ),
                 ],
               ),
-              if (healthExpanded) ...[
-                if (health.sample.isNotEmpty) Text('检测剧集：${health.sample}'),
-                for (final step in health.steps)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          step.state == 'ok'
-                              ? Icons.check_circle_outline
-                              : Icons.error_outline,
-                          size: 20,
-                          color: step.state == 'ok'
-                              ? colors.primary
-                              : colors.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${step.name}：${step.message}'),
-                              if (step.host.isNotEmpty || step.httpStatus > 0)
-                                Text(
-                                  '${step.host}${step.httpStatus > 0 ? ' · HTTP ${step.httpStatus}' : ''} · ${step.elapsedMs} ms',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+              if (healthExpanded) SourceHealthView(health: health),
             ] else ...[
               const SizedBox(height: 12),
               const Text('尚未检测连接'),

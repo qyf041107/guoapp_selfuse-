@@ -21,6 +21,8 @@ var (
 	errHongguoPlaybackPayloadEmpty   = errors.New("红果播放接口未返回本集播放信息")
 	errHongguoPlaybackData           = errors.New("红果播放片源数据不可用")
 	errHongguoPlaybackRegistration   = errors.New("匿名播放设备注册失败")
+	errHongguoPlaybackWebLocked      = errors.New("红果网页仅开放试看集")
+	errHongguoPlaybackWebUnavailable = errors.New("红果网页公开播放接口不可用")
 )
 
 // hongguoPlaybackClassError 保留原有的用户可见文案，同时允许 errors.Is
@@ -144,6 +146,10 @@ func hongguoPlaybackFailureClass(err error) string {
 		return "payload_empty"
 	case errors.Is(err, errHongguoPlaybackData):
 		return "data"
+	case errors.Is(err, errHongguoPlaybackWebLocked):
+		return "web_locked"
+	case errors.Is(err, errHongguoPlaybackWebUnavailable):
+		return "web"
 	}
 	var backoff *requestBackoff
 	if errors.As(err, &backoff) {
@@ -173,6 +179,12 @@ func hongguoPlaybackUserMessage(err error) string {
 	}
 	if errors.Is(err, errHongguoPlaybackData) {
 		return "红果返回的片源暂不可用，请切换线路或稍后重试。"
+	}
+	if errors.Is(err, errHongguoPlaybackWebLocked) {
+		return "红果网页只开放了部分试看集，当前集需要 App 取流；请稍后重试或先看前几集。"
+	}
+	if errors.Is(err, errHongguoPlaybackWebUnavailable) {
+		return "红果网页公开播放接口暂不可用，请稍后重试。"
 	}
 	if errors.Is(err, errHongguoPlaybackEmpty) || errors.Is(err, errHongguoPlaybackAuth) {
 		return "红果拒绝了本集的播放鉴权，已自动更换播放设备仍失败；请稍后重试或换一集。"

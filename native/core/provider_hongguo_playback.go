@@ -25,6 +25,10 @@ import (
 
 var hongguoNumericID = regexp.MustCompile(`^[0-9]{1,32}$`)
 
+// hongguoPlaybackVideoID 允许 App 的 numeric vid，也允许网页详情里的
+// v1_ item id。v1_ 章节跳过 App 链路，直接走公开网页播放接口。
+var hongguoPlaybackVideoID = regexp.MustCompile(`^(?:[0-9]{1,32}|v1_[A-Za-z0-9_-]{1,80})$`)
+
 // hongguoQualityNumber 从「720P」「1080p」这类线路名里取出清晰度数值。
 var hongguoQualityNumber = regexp.MustCompile(`[0-9]+`)
 

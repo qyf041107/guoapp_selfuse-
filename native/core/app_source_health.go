@@ -19,6 +19,8 @@ type nativeHealthStep struct {
 	Message    string `json:"message"`
 	Host       string `json:"host,omitempty"`
 	HTTPStatus int    `json:"httpStatus,omitempty"`
+	Class      string `json:"class,omitempty"`
+	ErrorCode  string `json:"errorCode,omitempty"`
 	ElapsedMS  int64  `json:"elapsedMs"`
 	CFRay      string `json:"cfRay,omitempty"`
 }
@@ -92,6 +94,13 @@ func (engine *nativeEngine) checkSource(ctx context.Context, source string, sele
 		if err != nil {
 			failure = err
 			step.State, step.Message = "failed", publicError(err).Error()
+			if source == sourceHongguo {
+				step.Class = hongguoPlaybackFailureClass(err)
+				var codeErr *hongguoPlaybackCodeError
+				if errors.As(err, &codeErr) {
+					step.ErrorCode = truncate(codeErr.code, 20)
+				}
+			}
 			var backoff *requestBackoff
 			if errors.As(err, &backoff) {
 				step.HTTPStatus, step.Host = backoff.status, backoff.host

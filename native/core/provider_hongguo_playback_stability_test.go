@@ -178,7 +178,7 @@ func TestHongguoPlaybackEmptyResponseRetriesSignedThenRotates(t *testing.T) {
 		}
 		return sourceFixtureResponse(request, http.StatusOK, hongguoPlaybackSuccessBody), nil
 	})
-	media, err := d.resolveHongguoRegisteredMedia(context.Background(), "123")
+	media, err := d.resolveHongguoRegisteredMedia(context.Background(), "123", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +197,7 @@ func TestHongguoPlayback403DoesNotResignOrRotate(t *testing.T) {
 	d, mediaCalls, registerCalls := hongguoPlaybackTestDownloader(t, func(request *http.Request, _ int) (*http.Response, error) {
 		return sourceFixtureResponse(request, http.StatusForbidden, "forbidden"), nil
 	})
-	_, err := d.resolveHongguoRegisteredMedia(context.Background(), "123")
+	_, err := d.resolveHongguoRegisteredMedia(context.Background(), "123", nil)
 	if err == nil {
 		t.Fatal("403 became a success")
 	}
@@ -220,7 +220,7 @@ func TestHongguoPlayback401RetriesSignedWithoutRotation(t *testing.T) {
 		}
 		return sourceFixtureResponse(request, http.StatusOK, hongguoPlaybackSuccessBody), nil
 	})
-	media, err := d.resolveHongguoRegisteredMedia(context.Background(), "123")
+	media, err := d.resolveHongguoRegisteredMedia(context.Background(), "123", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestHongguoPlaybackMissingEpisodeDoesNotRotate(t *testing.T) {
 	d, mediaCalls, registerCalls := hongguoPlaybackTestDownloader(t, func(request *http.Request, _ int) (*http.Response, error) {
 		return sourceFixtureResponse(request, http.StatusOK, `{"code":0,"data":{}}`), nil
 	})
-	_, err := d.resolveHongguoRegisteredMedia(context.Background(), "123")
+	_, err := d.resolveHongguoRegisteredMedia(context.Background(), "123", nil)
 	if !errors.Is(err, errHongguoPlaybackMissingEpisode) {
 		t.Fatalf("unexpected error: %v", err)
 	}

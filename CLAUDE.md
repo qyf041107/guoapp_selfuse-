@@ -118,3 +118,13 @@ flutter test
 - 真机实测通过：红果列表、第 1/48 集播放、注册/取流日记均正常。
 
 注：`CLAUDE.md` 在 `.gitignore` 中（第 43 行），默认不会随代码提交；如需入库要先调整 `.gitignore`。
+
+## 当前工作状态（2026-12-03，0.3.4+93）
+
+- 用户反馈红果列表正常但点播取流失败。2026-12-03 线上探测：App 播放接口对匿名注册/兼容注册/目录身份、未签名/六签名/旧签名、单集/预加载和 7.1.3.32/7.3.5.32/7.3.9.32 三套版本组合均返回 HTTP 200 空正文，判断为服务端新增风控/令牌校验；未改签名算法与版本常量。
+- **主修复**：新增公开网页取流兜底 `native/core/provider_hongguo_web_play.go`。读取 `hongguoduanju.com/detail?series_id=` 的 `vid_list`，调用 `/api/video/protected/play-info`（720P legacy MP4）或 `/api/video/protected/fallback-play-info`（普通 MP4）。实测 2026-12-03 两个剧集 Range 206/video/mp4；完整 `resolveHongguoMedia` 冒烟约 1.8s 通过。注意网页匿名只开放 `accessible_episode_cnt` 个分集，中后段集数返回 `web_locked`。
+- **自检/修复**：新增 `hongguoRepair` action（status/check/reset/deepReset）与 `lib/hongguo_repair_screen.dart`；安全重置清播放身份/注册冷却/退避/CDN 边缘/站源 RetryAt/空闲连接，深度重置更换目录设备身份（管理员确认）。入口：设置、站源管理红果分组、播放器错误面板。
+- **诊断**：`hongguo.playback.response` 记录 status/bytes/code（不含内容）；`hongguo.playback.web_resolved/web_failed`；健康步骤新增 `class`/`errorCode`；日记过滤加入 `hongguo.repair.*`；报告导出前脱敏。
+- **测试**：`go test ./core -run 'TestHongguoWeb|TestHongguoRepair'` 通过；门控真实网络 `CHECK_LIVE_HONGGUO=1 go test ./core -run 'TestHongguo(Web|Resolve)'` 通过；完整 `go test ./core` 仅剩两个既有失败。`dart analyze` 修改文件无问题。
+- 新增探针（门控、默认跳过）：`provider_hongguo_detail_live_test.go`、`provider_hongguo_app_probe_live_test.go`，用于下次确认 App 接口/详情字段是否变化。
+- 待办：构建 `dist/android/quanjushijie-0.3.4+93-arm64-v8a.apk` 并真机验证前几集与修复页；中后段集数若 App 接口仍被风控，需继续研究新令牌/换源方案。

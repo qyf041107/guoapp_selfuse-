@@ -21,6 +21,7 @@ import 'detail_screen.dart';
 import 'download_picker.dart';
 import 'downloads_screen.dart';
 import 'follow_state.dart';
+import 'hongguo_repair_screen.dart';
 import 'local_store.dart';
 import 'models.dart';
 import 'playback_loader.dart';
@@ -968,9 +969,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     final warmed =
         handoffPlan ??
         (recoveryAction == null &&
-            switchRoute == null &&
-            _preloadEnabled &&
-            !widget.localOnly
+                switchRoute == null &&
+                _preloadEnabled &&
+                !widget.localOnly
             ? _preloader.take(
                 widget.detail.drama,
                 widget.detail.episodes[index],
@@ -1043,13 +1044,13 @@ class _PlayerScreenState extends State<PlayerScreen>
             : warmed != null
             ? await _loader.use(warmed)
             : await _loader.load(
-              widget.detail.drama,
-              widget.detail.episodes[index],
-              quality: _requestedQuality,
-              localOnly: widget.localOnly,
-              online: _forceOnline,
-              adBlock: _preferences.adBlock,
-            );
+                widget.detail.drama,
+                widget.detail.episodes[index],
+                quality: _requestedQuality,
+                localOnly: widget.localOnly,
+                online: _forceOnline,
+                adBlock: _preferences.adBlock,
+              );
       }
       if (prepared == null) {
         return;
@@ -1988,6 +1989,22 @@ class _PlayerScreenState extends State<PlayerScreen>
                           icon: const Icon(Icons.receipt_long_rounded),
                           label: const Text('查看播放日记'),
                         ),
+                        if (!_localFailure &&
+                            widget.detail.drama.source == 'hongguo')
+                          TextButton.icon(
+                            onPressed: () => Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => HongguoRepairScreen(
+                                  repository: widget.repository,
+                                  store: widget.store,
+                                  drama: widget.detail.drama,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.build_outlined),
+                            label: const Text('红果取流修复'),
+                          ),
                         if (_localFailure && widget.allowOnlineFallback)
                           TextButton.icon(
                             onPressed: _switchOnline,

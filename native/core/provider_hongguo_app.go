@@ -58,6 +58,7 @@ type hongguoAppClient struct {
 	suggestPending         map[string]*hongguoSuggestionCall
 	danmaku                map[string]hongguoDanmakuCacheEntry
 	danmakuPending         map[string]*hongguoDanmakuCall
+	webVideos              map[string]hongguoWebVideosEntry
 }
 
 func (downloader *Downloader) hongguoClient() *hongguoAppClient {
@@ -68,6 +69,7 @@ func (downloader *Downloader) hongguoClient() *hongguoAppClient {
 			details: map[string]hongguoDetailEntry{}, pending: map[string]*hongguoDetailCall{},
 			searches: map[string]hongguoSearchEntry{}, searchPending: map[string]*hongguoSearchCall{},
 			suggestions: map[string]hongguoSuggestionEntry{}, suggestPending: map[string]*hongguoSuggestionCall{},
+			webVideos: map[string]hongguoWebVideosEntry{},
 		}
 	})
 	return downloader.hongguo
