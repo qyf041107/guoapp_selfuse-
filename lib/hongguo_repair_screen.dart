@@ -106,11 +106,11 @@ class _HongguoRepairScreenState extends State<HongguoRepairScreen> {
     return result == true;
   }
 
-  Future<void> _reset({bool deep = false}) async {
-    if (_busy) return;
+  Future<bool> _reset({bool deep = false}) async {
+    if (_busy) return false;
     if (deep && !widget.store.profile.admin) {
       setState(() => _message = '仅管理员可以执行深度重置');
-      return;
+      return false;
     }
     final confirmed = await _confirm(
       title: deep ? '深度重置红果设备身份？' : '安全重置红果取流状态？',
@@ -122,7 +122,7 @@ class _HongguoRepairScreenState extends State<HongguoRepairScreen> {
       confirmLabel: deep ? '深度重置' : '安全重置',
       destructive: deep,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted) return false;
     setState(() {
       _busy = true;
       _message = null;
@@ -132,15 +132,21 @@ class _HongguoRepairScreenState extends State<HongguoRepairScreen> {
         deep ? 'deepReset' : 'reset',
         confirm: deep,
       );
-      if (!mounted) return;
+      SourceStatus? status;
+      try {
+        status = await widget.repository.sourceStatus('hongguo');
+      } catch (_) {}
+      if (!mounted) return false;
       setState(() {
         _actions.insert(0, report);
         _state = report.state;
+        if (status != null) _status = status;
         _message = report.message;
       });
-      if (deep) await _refresh();
+      return true;
     } catch (error) {
       if (mounted) setState(() => _message = '$error');
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -152,8 +158,8 @@ class _HongguoRepairScreenState extends State<HongguoRepairScreen> {
   }) async {
     if (_busy) return;
     if (resetFirst) {
-      await _reset();
-      if (!mounted || _busy) return;
+      final reset = await _reset();
+      if (!reset || !mounted || _busy) return;
       try {
         _status = await widget.repository.sourceStatus('hongguo');
       } catch (_) {}

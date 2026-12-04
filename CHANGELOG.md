@@ -12,7 +12,7 @@
 - 新增 Flutter“红果取流修复”页：五步健康检测、安全重置后复测、Android 换物理网络重试、深度重置、复制/导出脱敏诊断报告；入口在设置、站源管理和播放器错误面板。健康步骤新增 `class`/`errorCode`，播放日记过滤加入 `hongguo.repair.*`。
 - 已知限制：网页对匿名用户只开放部分分集；中后段集数若 App 接口仍被风控，页面会显示 `web_locked` 或 App 失败 class，报告可用于后续定位。本版不声称所有分集均已恢复。
 - 测试：新增网页取流单元/真实网络测试（`CHECK_LIVE_HONGGUO=1`，含完整 resolve 与 1KB Range）、`hongguoRepair` 清理测试、修复页 widget 测试与报告脱敏测试。
-- 版本 `0.3.4+93`；Android arm64 全源 APK 构建后由真机验证。
+- 版本 `0.3.4+93`；Android arm64 全源 APK 已构建：`dist/android/quanjushijie-0.3.4+93-arm64-v8a.apk`（34.3MB，签名 `CN=quanjushijie`），待真机验证。本机构建设置 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn` 可避免 Flutter 引擎依赖从 Google 下载卡住；Gradle 卡住时可用 `GRADLE_OPTS='-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1'`。
 
 ## 0.3.3+92
 

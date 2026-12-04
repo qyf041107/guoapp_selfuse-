@@ -25,9 +25,13 @@
 - JDK 17；Android SDK：`C:\Users\DELL\AppData\Local\Android\Sdk`（含 NDK、platform-tools）
 - 这些目录不在默认 PATH，运行命令前先 `export PATH="/e/tools/go/bin:/e/tools/flutter/bin:$PATH"`。
 - 本机 Flutter SDK 的 `flutter_tools` 有一段“无开发者模式时复制插件目录”的本地补丁。2026-10-31 已把它误用的 `Directory.copySync` 改为递归复制；重装 Flutter 后若 `flutter` 报同样错误，需要重新打这个补丁，否则工具快照无法生成。
-- 本机访问 pub.dev / services.gradle.org 不稳定。依赖已缓存时可跳过 `pub get`，直接：
+- 本机访问 pub.dev / services.gradle.org / storage.googleapis.com 不稳定。依赖已缓存时可跳过 `pub get`，直接：
   `/c/Python311/python.exe scripts/build_android.py` 会先跑 `flutter pub get`；网络失败时改用手动命令
   `flutter build apk --release --split-per-abi --no-pub --dart-define=ALL_SOURCES=true --target-platform android-arm64`。
+  Flutter 引擎依赖卡在 Google 时设置 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn`（必要时同时设
+  `PUB_HOSTED_URL=https://pub.flutter-io.cn`）；Gradle 卡住时加
+  `GRADLE_OPTS='-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1'`，并先 `./gradlew --stop`。2026-12-04
+  用这套组合成功构建 0.3.4+93。
   Gradle 9.3.1 发行包可从 `https://repo.huaweicloud.com/gradle/gradle-9.3.1-all.zip` 补到
   `~/.gradle/wrapper/dists/gradle-9.3.1-all/<hash>/`（同时创建 `.zip.ok`）。
 - `android/gradle.properties` 已设置 `kotlin.incremental=false`：本机 pub 缓存在 C:、工程在 E:，
@@ -127,4 +131,5 @@ flutter test
 - **诊断**：`hongguo.playback.response` 记录 status/bytes/code（不含内容）；`hongguo.playback.web_resolved/web_failed`；健康步骤新增 `class`/`errorCode`；日记过滤加入 `hongguo.repair.*`；报告导出前脱敏。
 - **测试**：`go test ./core -run 'TestHongguoWeb|TestHongguoRepair'` 通过；门控真实网络 `CHECK_LIVE_HONGGUO=1 go test ./core -run 'TestHongguo(Web|Resolve)'` 通过；完整 `go test ./core` 仅剩两个既有失败。`dart analyze` 修改文件无问题。
 - 新增探针（门控、默认跳过）：`provider_hongguo_detail_live_test.go`、`provider_hongguo_app_probe_live_test.go`，用于下次确认 App 接口/详情字段是否变化。
-- 待办：构建 `dist/android/quanjushijie-0.3.4+93-arm64-v8a.apk` 并真机验证前几集与修复页；中后段集数若 App 接口仍被风控，需继续研究新令牌/换源方案。
+- 构建（2026-12-04）：`dist/android/quanjushijie-0.3.4+93-arm64-v8a.apk`（34.3MB，`versionName 0.3.4`，签名 `CN=quanjushijie`）。Flutter 引擎依赖需用 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn`，Gradle 需 `--no-daemon`/`--max-workers=1` 才稳定。
+- 待办：真机验证前几集与修复页；中后段集数若 App 接口仍被风控，需继续研究新令牌/换源方案。
