@@ -62,7 +62,12 @@ func TestHongguoResolveMediaLive(t *testing.T) {
 	if err != nil || len(entry.Chapters) == 0 {
 		t.Fatalf("detail: %v", err)
 	}
-	media, err := engine.downloader.resolveHongguoMedia(context.Background(), Task{DramaID: providerDramaID(sourceHongguo, seriesID), Chapter: entry.Chapters[0], Index: 1})
+	chapter := entry.Chapters[0]
+	episode := 1
+	if len(entry.Chapters) >= 4 {
+		chapter, episode = entry.Chapters[3], 4
+	}
+	media, err := engine.downloader.resolveHongguoMedia(context.Background(), Task{DramaID: providerDramaID(sourceHongguo, seriesID), Chapter: chapter, Index: episode})
 	if err != nil {
 		t.Fatalf("resolve media: %v", err)
 	}
@@ -113,30 +118,33 @@ func TestHongguoWebPlayLive(t *testing.T) {
 	if seriesID == "" {
 		seriesID = "7671966197985856536"
 	}
-	media, err := engine.downloader.resolveHongguoWebPlayInfo(context.Background(), seriesID, 1, "")
-	if err != nil {
-		t.Fatalf("resolve web playback: %v", err)
-	}
-	if !hongguoAllowedMediaURL(media.URL) {
-		t.Fatalf("media URL host is not allowed: %s", media.URL)
-	}
-	request, err := http.NewRequest(http.MethodGet, media.URL, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	request.Header.Set("Range", "bytes=0-1023")
-	request.Header.Set("User-Agent", hongguoWebPlayerUA)
-	request.Header.Set("Referer", media.Referer)
-	response, err := engine.downloader.client.Do(request)
-	if err != nil {
-		t.Fatalf("range request: %v", err)
-	}
-	defer response.Body.Close()
-	head, _ := io.ReadAll(io.LimitReader(response.Body, 64))
-	if response.StatusCode != http.StatusPartialContent && response.StatusCode != http.StatusOK {
-		t.Fatalf("unexpected media status %d", response.StatusCode)
-	}
-	if !strings.HasPrefix(string(head), "\x00\x00\x00") && !strings.Contains(strings.ToLower(string(head)), "ftyp") {
-		t.Fatalf("unexpected media header: %q", head)
+	for _, episode := range []int{1, 2, 3, 4, 5} {
+		media, err := engine.downloader.resolveHongguoWebPlayInfo(context.Background(), seriesID, episode, "")
+		if err != nil {
+			t.Fatalf("episode %d resolve web playback: %v", episode, err)
+		}
+		if !hongguoAllowedMediaURL(media.URL) {
+			t.Fatalf("episode %d media URL host is not allowed: %s", episode, media.URL)
+		}
+		request, err := http.NewRequest(http.MethodGet, media.URL, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header.Set("Range", "bytes=0-1023")
+		request.Header.Set("User-Agent", hongguoWebPlayerUA)
+		request.Header.Set("Referer", media.Referer)
+		response, err := engine.downloader.client.Do(request)
+		if err != nil {
+			t.Fatalf("episode %d range request: %v", episode, err)
+		}
+		head, _ := io.ReadAll(io.LimitReader(response.Body, 64))
+		response.Body.Close()
+		if response.StatusCode != http.StatusPartialContent && response.StatusCode != http.StatusOK {
+			t.Fatalf("episode %d unexpected media status %d", episode, response.StatusCode)
+		}
+		if !strings.HasPrefix(string(head), "\x00\x00\x00") && !strings.Contains(strings.ToLower(string(head)), "ftyp") {
+			t.Fatalf("episode %d unexpected media header: %q", episode, head)
+		}
+		t.Logf("episode %d ok quality=%d", episode, media.Quality)
 	}
 }

@@ -33,6 +33,7 @@ type hongguoProbeCase struct {
 	userAgent   string
 	mode        string // unsigned, pure, legacy
 	endpoint    string // multi, single, preload
+	tokenMode   string // x_tt, x_tt_type, x_ss, x_device, query_device, query_token, bearer, auth
 	identity    hongguoPlaybackIdentity
 }
 
@@ -87,8 +88,29 @@ func TestHongguoAppPlaybackProbeLive(t *testing.T) {
 		{name: "combined_73532", versionName: "7.3.5.32", versionCode: "73532", userAgent: hongguoVersionUA("73532"), mode: "combined", endpoint: "multi", identity: anonymous},
 		{name: "catalog_combined_73932", versionName: "7.3.9.32", versionCode: "73932", userAgent: hongguoVersionUA("73932"), mode: "combined", endpoint: "multi", identity: catalogIdentity},
 	}
+	catalogCase := cases[len(cases)-1]
 	if anonymous.deviceID == "" {
-		cases = cases[len(cases)-1:]
+		cases = []hongguoProbeCase{catalogCase}
+	} else {
+		for _, tokenMode := range []struct {
+			name string
+			mode string
+		}{
+			{"x_tt", "x_tt"},
+			{"x_tt_type", "x_tt_type"},
+			{"x_ss", "x_ss"},
+			{"x_device", "x_device"},
+			{"query_device", "query_device"},
+			{"query_token", "query_token"},
+			{"bearer", "bearer"},
+			{"auth", "auth"},
+		} {
+			cases = append(cases, hongguoProbeCase{
+				name: "token_" + tokenMode.name, versionName: "7.3.9.32", versionCode: "73932",
+				userAgent: hongguoVersionUA("73932"), mode: "pure", endpoint: "multi",
+				tokenMode: tokenMode.mode, identity: anonymous,
+			})
+		}
 	}
 
 	transport := &hongguoProbeTransport{base: d.client.Transport}
@@ -134,6 +156,22 @@ func (d *Downloader) runHongguoProbeCase(ctx context.Context, videoID string, it
 	request.Header.Set("User-Agent", item.userAgent)
 	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
 	request.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	token := item.identity.token
+	switch item.tokenMode {
+	case "x_tt":
+		request.Header.Set("X-Tt-Token", token)
+	case "x_tt_type":
+		request.Header.Set("X-Tt-Token", token)
+		request.Header.Set("X-Tt-Token-Type", "1")
+	case "x_ss":
+		request.Header.Set("X-SS-Token", token)
+	case "x_device":
+		request.Header.Set("X-Device-Token", token)
+	case "bearer":
+		request.Header.Set("X-Tt-Token", "Bearer "+token)
+	case "auth":
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
 	request.Header.Set("X-XS-From-Web", "0")
 	request.Header.Set("X-Tt-Request-Tag", "t=0;n=0")
 	request.Header.Set("Sdk-Version", "2")
@@ -145,6 +183,12 @@ func (d *Downloader) runHongguoProbeCase(ctx context.Context, videoID string, it
 		ticket := now.UnixMilli()
 		if item.endpoint == "multi" {
 			query := hongguoProbeQuery(item.identity, item.versionName, item.versionCode, ticket)
+			switch item.tokenMode {
+			case "query_device":
+				query += "&device_token=" + url.QueryEscape(token)
+			case "query_token":
+				query += "&token=" + url.QueryEscape(token)
+			}
 			if item.mode == "unsigned" {
 				values, err := url.ParseQuery(query)
 				if err != nil {

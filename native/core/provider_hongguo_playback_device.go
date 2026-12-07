@@ -33,6 +33,7 @@ type hongguoPlaybackIdentity struct {
 	deviceID  string
 	installID string
 	cdid      string
+	token     string
 }
 
 type hongguoPlaybackIdentityKey struct{}
@@ -311,7 +312,7 @@ func (downloader *Downloader) registerHongguoPlaybackDevice(ctx context.Context)
 	if deviceID == "" || installID == "" {
 		return hongguoPlaybackIdentity{}, errors.New("匿名设备注册未返回有效设备号")
 	}
-	return hongguoPlaybackIdentity{deviceID: deviceID, installID: installID, cdid: cdid}, nil
+	return hongguoPlaybackIdentity{deviceID: deviceID, installID: installID, cdid: cdid, token: mapString(result, "device_token")}, nil
 }
 
 func hongguoEncryptDeviceRegistration(payload []byte) ([]byte, error) {

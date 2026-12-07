@@ -2,6 +2,17 @@
 
 每个版本一节，标题为 `pubspec.yaml` 中的完整版本号。发布工作流会把对应一节写入 GitHub Release 说明。
 
+## 0.3.5+94
+
+本版修复“红果第 4 集起网页提示仅开放试看集”的问题。
+
+- 网页公开取流的 UA 从 Android 移动 Chrome 改为桌面 Chrome。实测同一部剧匿名可访问分集从 3 集提高到 5 集；第 1–5 集均能通过 `/api/video/protected/play-info`（720P）或 `fallback-play-info`（普通 MP4）取流，`Range` 返回 `206 video/mp4`，完整 `resolveHongguoMedia` + 本机代理冒烟通过。
+- 用户实测的第 4 集此前报 `红果网页仅开放试看集`，现在会正常进入网页公开接口；第 5 集同样可播。
+- 继续确认 App 播放接口：匿名/兼容/目录身份、未签名/六签名/旧签名、单集/预加载、7.1.3.32/7.3.5.32/7.3.9.32、注册响应里的 `device_token` 多种 header/query 位置、真实机型指纹（2407FRK8EC）以及 Wi-Fi/移动数据，均返回 HTTP 200 空正文；判断为服务端按接口/风控拦截，未改签名算法。
+- 网页匿名窗口仍有上限（桌面版实测 5 集）；第 6 集起会提示 `红果网页仅开放前 5 集试看`。诊断报告会记录 `web_locked` 和实际可访问集数，便于后续继续研究 App 令牌或换源方案。
+- 测试：`CHECK_LIVE_HONGGUO=1 go test ./core -run 'TestHongguo(WebPlayLive|ResolveMediaLive)'` 覆盖第 1–5 集；第 4 集完整 resolve + 本机代理通过。`go test ./core -run 'TestHongguoWeb|TestHongguoRepair'` 通过。
+- 版本 `0.3.5+94`；Android arm64 全源 APK：`dist/android/quanjushijie-0.3.5+94-arm64-v8a.apk`（签名 `CN=quanjushijie`）。已覆盖安装到 Xiaomi 2407FRK8EC 真机并实测第 4 集正常播放（桌面 UA 网页接口）。第 6 集起仍提示“网页仅开放前 5 集试看”。
+
 ## 0.3.4+93
 
 本版修复“红果列表正常、点播取流失败”，并加入 App 内红果取流自检/修复页。

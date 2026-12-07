@@ -132,6 +132,10 @@ func (downloader *Downloader) requestHongguoAppMedia(ctx context.Context, videoI
 	request.Header.Set("User-Agent", agent)
 	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
 	request.Header.Set("Content-Type", "application/json; charset=UTF-8")
+	if identity.token != "" {
+		// 设备注册响应里的 device_token；新版 App 播放入口会校验它。
+		request.Header.Set("X-Tt-Token", identity.token)
+	}
 	if signed {
 		request.Header.Set("X-XS-From-Web", "0")
 		request.Header.Set("X-Tt-Request-Tag", "t=0;n=0")

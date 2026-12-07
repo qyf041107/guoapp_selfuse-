@@ -21,7 +21,9 @@ import (
 // 可访问分集有效；对需要 App 授权的分集会返回 web_locked，仍交给 App
 // 取流。所有请求都沿用站点自己的 Origin/Referer，不携带账号或 Cookie。
 const (
-	hongguoWebPlayerUA    = "Mozilla/5.0 (Linux; Android 16; 25053RT47C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+	// 桌面版网页对匿名用户开放的可访问分集比移动版多（实测 5 vs 3）。
+	// 详情页、播放接口和媒体请求都使用同一个桌面 Chrome UA。
+	hongguoWebPlayerUA    = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 	hongguoWebVideosTTL   = 10 * time.Minute
 	hongguoWebPostTimeout = 10 * time.Second
 )
@@ -114,7 +116,11 @@ func (d *Downloader) resolveHongguoWebPlayInfo(ctx context.Context, seriesID str
 			return providerMedia{}, hongguoPlaybackClassify(errHongguoPlaybackWebUnavailable, "红果网页详情暂不可用")
 		}
 		if episode > len(vids) || accessible > 0 && episode > accessible {
-			return providerMedia{}, hongguoPlaybackClassify(errHongguoPlaybackWebLocked, "红果网页仅开放试看集")
+			message := "红果网页仅开放试看集"
+			if accessible > 0 {
+				message = fmt.Sprintf("红果网页仅开放前 %d 集试看", accessible)
+			}
+			return providerMedia{}, hongguoPlaybackClassify(errHongguoPlaybackWebLocked, message)
 		}
 		webItemID = vids[episode-1]
 	}

@@ -133,3 +133,14 @@ flutter test
 - 新增探针（门控、默认跳过）：`provider_hongguo_detail_live_test.go`、`provider_hongguo_app_probe_live_test.go`，用于下次确认 App 接口/详情字段是否变化。
 - 构建（2026-12-04）：`dist/android/quanjushijie-0.3.4+93-arm64-v8a.apk`（34.3MB，`versionName 0.3.4`，签名 `CN=quanjushijie`）。Flutter 引擎依赖需用 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn`，Gradle 需 `--no-daemon`/`--max-workers=1` 才稳定。
 - 待办：真机验证前几集与修复页；中后段集数若 App 接口仍被风控，需继续研究新令牌/换源方案。
+
+## 当前工作状态（2026-12-07，0.3.5+94）
+
+- 用户实测第 4 集仍报 `红果网页仅开放试看集`。定位：网页详情页按 UA 给出不同匿名窗口——移动 UA 3 集，桌面 Chrome UA 5 集；第 4 集在桌面窗口内。
+- `hongguoWebPlayerUA` 改为桌面 Chrome；详情、`/api/video/protected/*` 和媒体请求统一使用。实测第 1–5 集均可解析并 Range 206/video/mp4，第 4 集完整 `resolveHongguoMedia` + 本机代理通过。
+- App 播放接口继续探测：注册响应 `device_token` 的 `X-Tt-Token`/`X-SS-Token`/`X-Device-Token`/query/Bearer 等位置、真实机型 `2407FRK8EC` 指纹、Wi-Fi/移动数据，全部 HTTP 200 空正文；未改签名算法。
+- 第 6 集起仍 `web_locked`，错误文案会显示“红果网页仅开放前 N 集试看”。继续方向：App 新令牌/账号解锁/换源。
+- 新增探针（门控、默认跳过）：`provider_hongguo_register_probe_live_test.go`、`provider_hongguo_fingerprint_probe_live_test.go`。
+- 构建 0.3.5+94：仍需 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn` + `GRADLE_OPTS='-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1'`。
+- 构建/安装（2026-12-07）：`dist/android/quanjushijie-0.3.5+94-arm64-v8a.apk` 已覆盖安装到 Xiaomi 2407FRK8EC，实测第 4 集正常播放。
+- 待办：第 6 集起仍受匿名网页 5 集上限限制；需继续研究 App 新令牌/账号解锁/换源。
