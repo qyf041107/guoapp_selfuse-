@@ -22,6 +22,7 @@ import 'download_picker.dart';
 import 'downloads_screen.dart';
 import 'follow_state.dart';
 import 'hongguo_repair_screen.dart';
+import 'source_switch_sheet.dart';
 import 'local_store.dart';
 import 'models.dart';
 import 'playback_loader.dart';
@@ -106,6 +107,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool _loading = true;
   bool _forceOnline = false;
   bool _localFailure = false;
+  bool _switchingSource = false;
   bool _fullscreen = false;
   bool _automaticFullscreenSuppressed = false;
   bool _panelOpen = false;
@@ -1222,6 +1224,45 @@ class _PlayerScreenState extends State<PlayerScreen>
     } catch (_) {}
   }
 
+  Future<void> _switchSource() async {
+    if (_switchingSource) return;
+    _switchingSource = true;
+    try {
+      final episodes = widget.detail.episodes;
+      final episodeNumber = _index >= 0 && _index < episodes.length
+          ? episodes[_index].number
+          : _index + 1;
+      final result = await showSourceSwitchSheet(
+        context,
+        repository: widget.repository,
+        title: widget.detail.drama.title,
+        episodeNumber: episodeNumber,
+      );
+      if (!mounted || result == null) return;
+      Navigator.pushReplacement<void, void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PlayerScreen(
+            detail: result.detail,
+            initialIndex: result.index,
+            repository: widget.repository,
+            store: widget.store,
+            playerFactory: widget.playerFactory,
+            videoBuilder: widget.videoBuilder,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      _switchingSource = false;
+    }
+  }
+
   Future<void> _switchOnline() async {
     _forceOnline = true;
     await _retry();
@@ -1983,6 +2024,12 @@ class _PlayerScreenState extends State<PlayerScreen>
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        if (!_localFailure && SourceSite.values.length > 1)
+                          TextButton.icon(
+                            onPressed: _switchSource,
+                            icon: const Icon(Icons.swap_horiz),
+                            label: const Text('换源播放'),
+                          ),
                         FilledButton.tonalIcon(
                           onPressed: () =>
                               DiaryService.showDiaryDialog(context),

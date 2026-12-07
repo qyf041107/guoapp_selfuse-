@@ -144,3 +144,12 @@ flutter test
 - 构建 0.3.5+94：仍需 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn` + `GRADLE_OPTS='-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=1'`。
 - 构建/安装（2026-12-07）：`dist/android/quanjushijie-0.3.5+94-arm64-v8a.apk` 已覆盖安装到 Xiaomi 2407FRK8EC，实测第 4 集正常播放。
 - 待办：第 6 集起仍受匿名网页 5 集上限限制；需继续研究 App 新令牌/账号解锁/换源。
+
+## 当前工作状态（2026-12-07，0.3.6+95）
+
+- 用户选择“换源播放”路线。新增 `lib/source_switch_sheet.dart`：播放失败页“换源播放”按剧名调用 `searchAcross`，列出其它站源的同名/相近剧，选中后 `detail` 取同集号并 `pushReplacement` 到新 `PlayerScreen`。
+- 搜索源优先短剧源与自定义源；单源 25s 超时，`searchAcross` 的 Dart 超时从 70s 放宽到 150s；弹窗内可重试。
+- 入口仅在 `SourceSite.values.length > 1`（全源版）显示；默认短剧视界不显示。
+- 换源是否成功取决于副源有该剧且网络可达；前 5 集仍走网页公开接口，不受影响。
+- 构建/安装（2026-12-07）：`dist/android/quanjushijie-0.3.6+95-arm64-v8a.apk` 已覆盖安装到 Xiaomi 2407FRK8EC；测试时手机锁屏，入口/搜索需解锁后手动点第 6 集验证。
+- 待办：真机验证“换源播放”入口与搜索结果；若副源全超时，需继续找可用源或换号/账号方案。

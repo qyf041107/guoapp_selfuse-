@@ -706,6 +706,8 @@ class NativeRepository extends AppRepository {
             Duration(
               seconds: action == 'moveDownloads'
                   ? 620
+                  : action == 'searchAcross'
+                  ? 150
                   : action == 'danmaku'
                   ? 15
                   : action == 'preload'
